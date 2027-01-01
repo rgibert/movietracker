@@ -1,9 +1,10 @@
-package ca.gibert.movietracker.ui.suggest
+package ca.gibert.movietracker.ui.watch
 
 import ca.gibert.movietracker.data.Movie
 import ca.gibert.movietracker.data.TraktIds
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import java.util.Locale
@@ -18,15 +19,15 @@ class RatingLabelTest {
     @After
     fun tearDown() = Locale.setDefault(originalLocale)
 
-    private fun movie(rating: Double? = null, votes: Int? = null, runtime: Int? = null) =
-        Movie("Movie", ids = TraktIds(trakt = 1), rating = rating, votes = votes, runtime = runtime)
+    private fun movie(rating: Double? = null, votes: Int? = null) =
+        Movie("Movie", ids = TraktIds(trakt = 1), rating = rating, votes = votes)
 
     @Test
-    fun `shows rating, votes and runtime when known`() {
-        assertEquals("8.4 (52k votes) · 118 min", ratingLabel(movie(8.43, 52_300, 118)))
-        assertEquals("8.4", ratingLabel(movie(8.4, 0, 0)))
-        assertEquals("Not rated yet · 95 min", ratingLabel(movie(0.0, 0, 95)))
-        assertEquals("Not rated yet", ratingLabel(movie()))
+    fun `shows rating and votes when known`() {
+        assertEquals("8.4 (52k votes)", ratingLabel(movie(8.43, 52_300)))
+        assertEquals("8.4", ratingLabel(movie(8.4, 0)))
+        assertNull(ratingLabel(movie(0.0, 0)))
+        assertNull(ratingLabel(movie()))
     }
 
     @Test

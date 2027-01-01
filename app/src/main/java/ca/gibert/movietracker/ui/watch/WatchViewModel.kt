@@ -24,9 +24,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * State shared by To Watch, Coming Up and Suggested: all are views of the same
- * watchlist snapshot, so each screen keeps one of these and filters it
- * differently.
+ * State shared by To Watch and Coming Up: both are views of the same watchlist
+ * snapshot, so each screen keeps one of these and filters it differently.
  */
 data class WatchlistUiState(
     val items: List<WatchlistMovie> = emptyList(),

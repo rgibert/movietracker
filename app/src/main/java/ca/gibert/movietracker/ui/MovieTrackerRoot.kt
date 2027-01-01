@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Movie
@@ -61,7 +60,6 @@ import ca.gibert.movietracker.ui.detail.MovieDetailScreen
 import ca.gibert.movietracker.ui.diary.DiaryScreen
 import ca.gibert.movietracker.ui.search.SearchScreen
 import ca.gibert.movietracker.ui.settings.SettingsScreen
-import ca.gibert.movietracker.ui.suggest.SuggestScreen
 import ca.gibert.movietracker.ui.theme.GlassSurface
 import ca.gibert.movietracker.ui.theme.LocalZenColors
 import ca.gibert.movietracker.ui.theme.ZenBackground
@@ -72,7 +70,6 @@ import ca.gibert.movietracker.ui.watch.WatchScreen
 private object Routes {
     const val WATCH = "watch"
     const val UPCOMING = "upcoming"
-    const val SUGGEST = "suggest"
     const val DIARY = "diary"
     const val SEARCH = "search"
     const val SETTINGS = "settings"
@@ -81,8 +78,6 @@ private object Routes {
 
     fun movie(movieId: Int) = "movie/$movieId"
 }
-
-private const val SELECTED_TAB_WEIGHT = 2f
 
 private data class TabDestination(
     val route: String,
@@ -93,7 +88,6 @@ private data class TabDestination(
 private val tabs = listOf(
     TabDestination(Routes.WATCH, "To Watch", Icons.Outlined.Theaters),
     TabDestination(Routes.UPCOMING, "Coming Up", Icons.Outlined.CalendarMonth),
-    TabDestination(Routes.SUGGEST, "Suggested", Icons.Outlined.AutoAwesome),
     TabDestination(Routes.DIARY, "Diary", Icons.Outlined.AutoStories),
 )
 
@@ -178,14 +172,6 @@ private fun MainScaffold(container: AppContainer) {
 
             composable(Routes.UPCOMING) {
                 UpcomingScreen(
-                    container = container,
-                    onOpenMovie = openMovie,
-                    onAddMovie = openSearch,
-                )
-            }
-
-            composable(Routes.SUGGEST) {
-                SuggestScreen(
                     container = container,
                     onOpenMovie = openMovie,
                     onAddMovie = openSearch,
@@ -356,13 +342,10 @@ private fun ZenBottomBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 tabs.forEach { tab ->
-                    val selected = currentRoute == tab.route
                     ZenNavItem(
                         tab = tab,
-                        selected = selected,
-                        // The selected tab also shows its name, which doesn't
-                        // fit in an equal share of a phone-width bar.
-                        modifier = Modifier.weight(if (selected) SELECTED_TAB_WEIGHT else 1f),
+                        selected = currentRoute == tab.route,
+                        modifier = Modifier.weight(1f),
                         onClick = { onNavigate(tab.route) },
                     )
                 }
@@ -409,7 +392,7 @@ private fun RowScope.ZenNavItem(
                 tint = contentColor,
                 modifier = Modifier.size(19.dp),
             )
-            // Four labelled tabs don't fit a phone-width bar, so only the
+            // Three labelled tabs don't fit a phone-width bar, so only the
             // selected one spells out its name.
             if (selected) {
                 Spacer(Modifier.width(8.dp))
