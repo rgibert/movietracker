@@ -15,6 +15,10 @@ companion to [TV Tracker](https://github.com/rgibert/tvtracker).
   day or a month calendar. Each release window gets its own entry —
   theatrical, digital, Blu-ray & DVD and TV — using the dates for your region,
   and movies Trakt has no date for yet are listed under "Date to be announced".
+- **Suggested** – the movies on To Watch, ranked by their Trakt rating, weighted
+  by vote count so a handful of perfect scores can't outrank a movie thousands
+  of people love. Filter by length: **All**, **Under 90m** or **Under 2h**
+  (inclusive; movies with no runtime on Trakt only appear under All).
 - **Diary** – your watch history, newest first and grouped by month, with your
   rating for each movie.
 - **Movie page** – overview, rating on Trakt, release dates for your region,
