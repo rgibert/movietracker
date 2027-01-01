@@ -5,8 +5,12 @@ companion to [TV Tracker](https://github.com/rgibert/tvtracker).
 
 ## What it does
 
-- **To Watch** – movies on your Trakt watchlist that are out now, in your
-  watchlist's order. Each one shows where to stream it (Netflix, Max, Prime
+- **To Watch** – movies on your Trakt watchlist that are out now. Sort
+  them by date added, title, release date or **Top rated** (Trakt's rating,
+  weighted by vote count so a handful of perfect scores can't outrank a movie
+  thousands of people love), and filter by length: **All**, **Under 90m** or
+  **Under 2h** (inclusive; movies with no runtime on Trakt only appear under
+  All). Each one shows where to stream it (Netflix, Max, Prime
   Video…) with a brand badge, or "Rent or buy" with the stores when it isn't
   included anywhere. Films still in cinemas show **In theatres** with their
   digital date when one is known. Tap the bookmark to remove a movie from the

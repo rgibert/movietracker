@@ -22,6 +22,7 @@ enum class WatchlistSort(val label: String) {
     TITLE_DESC("Title · Z to A"),
     RELEASE_DESC("Release date · newest first"),
     RELEASE_ASC("Release date · oldest first"),
+    TOP_RATED("Top rated"),
     ;
 
     companion object {
@@ -33,8 +34,24 @@ enum class WatchlistSort(val label: String) {
 }
 
 /**
+ * Trakt's rating pulled towards [PRIOR_RATING] by how few votes it has, so a
+ * movie rated 9.5 by a dozen people doesn't outrank one rated 8.7 by fifty
+ * thousand. Returns null for movies nobody has rated.
+ */
+fun weightedRating(movie: Movie): Double? {
+    val rating = movie.rating?.takeIf { it > 0.0 } ?: return null
+    val votes = (movie.votes ?: 0).coerceAtLeast(0).toDouble()
+    return (votes * rating + PRIOR_VOTES * PRIOR_RATING) / (votes + PRIOR_VOTES)
+}
+
+// Roughly the vote count of a modestly popular title on Trakt, and a middling
+// Trakt rating, so a few votes can't dominate the ranking.
+private const val PRIOR_VOTES = 500.0
+private const val PRIOR_RATING = 7.0
+
+/**
  * Orders To Watch rows by [sort]. Rows missing the sort key (no added or
- * release date) go last in either direction, and ties fall back to title so
+ * release date, or no rating) go last in either direction, and ties fall back to title so
  * the order is stable between refreshes.
  */
 fun List<ToWatchItem>.sortedFor(sort: WatchlistSort): List<ToWatchItem> {
@@ -50,6 +67,9 @@ fun List<ToWatchItem>.sortedFor(sort: WatchlistSort): List<ToWatchItem> {
             compareBy<ToWatchItem, Long?>(nullsLast(reverseOrder())) { it.releaseDate()?.toEpochDay() }
         WatchlistSort.RELEASE_ASC ->
             compareBy<ToWatchItem, Long?>(nullsLast()) { it.releaseDate()?.toEpochDay() }
+        WatchlistSort.TOP_RATED ->
+            compareBy<ToWatchItem, Double?>(nullsLast(reverseOrder())) { weightedRating(it.movie) }
+                .thenByDescending { it.movie.votes ?: 0 }
     }
     return sortedWith(comparator.then(byTitle))
 }

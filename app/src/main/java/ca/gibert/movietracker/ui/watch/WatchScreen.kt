@@ -1,5 +1,7 @@
 package ca.gibert.movietracker.ui.watch
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,12 +16,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.BookmarkRemove
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -37,9 +41,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -50,6 +57,7 @@ import ca.gibert.movietracker.data.AppContainer
 import ca.gibert.movietracker.data.Availability
 import ca.gibert.movietracker.data.Movie
 import ca.gibert.movietracker.data.ProviderType
+import ca.gibert.movietracker.data.RuntimeFilter
 import ca.gibert.movietracker.data.ToWatchItem
 import ca.gibert.movietracker.data.WatchlistSort
 import ca.gibert.movietracker.data.buildToWatch
@@ -63,10 +71,12 @@ import ca.gibert.movietracker.ui.components.PosterImage
 import ca.gibert.movietracker.ui.components.ScreenHeader
 import ca.gibert.movietracker.ui.components.ServiceLine
 import ca.gibert.movietracker.ui.theme.GlassSurface
+import ca.gibert.movietracker.ui.theme.LocalZenColors
 import ca.gibert.movietracker.ui.theme.ZenIconButton
 import ca.gibert.movietracker.util.formatDate
 import ca.gibert.movietracker.util.formatRuntime
 import java.time.LocalDate
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,6 +88,7 @@ fun WatchScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    var filter by rememberSaveable { mutableStateOf(RuntimeFilter.ALL) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.onResume()
@@ -109,6 +120,7 @@ fun WatchScreen(
             today = today,
         ).sortedFor(state.sort)
     }
+    val visible = remember(items, filter) { items.filter { filter.matches(it.movie) } }
 
     Box(Modifier.fillMaxSize()) {
         PullToRefreshBox(
@@ -161,6 +173,8 @@ fun WatchScreen(
                         item(key = "header") {
                             ScreenHeader(eyebrow = "Your watchlist", title = "To Watch") {
                                 SortButton(selected = state.sort, onSelect = viewModel::setSort)
+                                Spacer(Modifier.height(10.dp))
+                                RuntimeFilterToggle(selected = filter, onSelect = { filter = it })
                             }
                         }
 
@@ -170,8 +184,23 @@ fun WatchScreen(
                             }
                         }
 
+                        if (visible.isEmpty()) {
+                            item(key = "empty-filter") {
+                                EmptyState(
+                                    icon = Icons.Outlined.Movie,
+                                    title = "Nothing ${filter.label.lowercase(Locale.getDefault())}",
+                                    message = "No movie you can watch now is this short.",
+                                    action = {
+                                        Button(onClick = { filter = RuntimeFilter.ALL }) {
+                                            Text("Show all")
+                                        }
+                                    },
+                                )
+                            }
+                        }
+
                         items(
-                            items = items,
+                            items = visible,
                             key = { item -> "to_watch_${item.movie.ids.trakt}" },
                         ) { item ->
                             ToWatchCard(
@@ -260,6 +289,11 @@ private fun ToWatchCard(
                     )
                 }
 
+                ratingLabel(movie)?.let { rating ->
+                    Spacer(Modifier.height(4.dp))
+                    RatingLine(rating)
+                }
+
                 Spacer(Modifier.height(8.dp))
                 AvailabilityLine(item)
             }
@@ -284,6 +318,67 @@ private fun ToWatchCard(
                         modifier = Modifier.size(20.dp),
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RatingLine(label: String) {
+    val colors = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = Icons.Outlined.Star,
+            contentDescription = "Trakt rating",
+            tint = colors.primary,
+            modifier = Modifier.size(15.dp),
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.onSurface,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun RuntimeFilterToggle(
+    selected: RuntimeFilter,
+    onSelect: (RuntimeFilter) -> Unit,
+) {
+    val zen = LocalZenColors.current
+    val colors = MaterialTheme.colorScheme
+
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(zen.mutedFill)
+            .border(1.dp, zen.glassBorder, CircleShape)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        RuntimeFilter.entries.forEach { option ->
+            val isSelected = option == selected
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .then(
+                        if (isSelected) Modifier.background(zen.iridescentBrush) else Modifier,
+                    )
+                    .selectable(
+                        selected = isSelected,
+                        role = Role.Tab,
+                        onClick = { onSelect(option) },
+                    )
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = option.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isSelected) zen.onAccent else colors.onSurfaceVariant,
+                )
             }
         }
     }
@@ -406,3 +501,17 @@ internal fun movieMeta(movie: Movie): String? = listOfNotNull(
     formatRuntime(movie.runtime),
     movie.certification?.takeIf { it.isNotBlank() },
 ).joinToString(" · ").ifBlank { null }
+
+/** "8.4 (52k votes)", or null for movies nobody has rated. */
+internal fun ratingLabel(movie: Movie): String? {
+    val rating = movie.rating?.takeIf { it > 0.0 } ?: return null
+    val votes = movie.votes?.takeIf { it > 0 }?.let { " (${compactCount(it)} votes)" }.orEmpty()
+    return String.format(Locale.getDefault(), "%.1f", rating) + votes
+}
+
+internal fun compactCount(count: Int): String = when {
+    count >= 1_000_000 -> String.format(Locale.getDefault(), "%.1fM", count / 1_000_000.0)
+    count >= 10_000 -> "${count / 1_000}k"
+    count >= 1_000 -> String.format(Locale.getDefault(), "%.1fk", count / 1_000.0)
+    else -> count.toString()
+}
